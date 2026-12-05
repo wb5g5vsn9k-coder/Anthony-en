@@ -1,0 +1,44 @@
+
+name: Build English Anthony PS2
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Download source code
+        uses: actions/checkout@v4
+
+      - name: Set up MSBuild
+        uses: microsoft/setup-msbuild@v2
+        with:
+          vs-version: '[18.0,19.0)'
+
+      - name: Build AnthonyPS2
+        shell: pwsh
+        run: |
+          msbuild .\AnthonyPS2\AnthonyPS2.vcxproj /m /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v145 /verbosity:minimal
+
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+
+          $exe = Get-ChildItem -Path .\AnthonyPS2 -Filter AnthonyPS2.exe -Recurse | Select-Object -First 1
+
+          if (-not $exe) {
+            throw "AnthonyPS2.exe was not generated."
+          }
+
+          New-Item -ItemType Directory -Force -Path .\artifacts | Out-Null
+          Copy-Item $exe.FullName .\artifacts\AnthonyPS2.exe
+
+      - name: Upload executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: AnthonyPS2-English
+          path: artifacts/AnthonyPS2.exe
